@@ -47,7 +47,7 @@ version tag such as `v0.4.0-beta.1`, clear the override so CI uses the tag's ver
 
 ## Adult content
 
-A plugin that shows adult content says so twice: `"adult": true` in its manifest and `adult: true` in its file here. Its `minEther` is 0.4.2 or later. From that version on, the marketplace leaves such plugins out until the owner of a server turns on **Show adult content**, and nobody can install one before. Ether 0.4.1 and older don't know the mark and still list the card, though they can't install the plugin, so keep its name, icon and summary neutral and add no screenshots. The plugin itself always leaves out anything that sexualises minors, with a test for it.
+A plugin that shows adult content says so twice: `"adult": true` in its manifest and `adult: true` in its file here. Its `minEther` is 0.4.2 or later. From that version on, the marketplace leaves such plugins out until the owner of a server turns on **Show adult content**, and nobody can install one from the marketplace before. Ether 0.4.1 and older don't know the mark and still list the card, though they can't install the plugin, so keep its name, icon and summary neutral and add no screenshots. The plugin itself always leaves out anything that sexualises minors, with a test for it.
 
 ## What a reviewer checks
 
