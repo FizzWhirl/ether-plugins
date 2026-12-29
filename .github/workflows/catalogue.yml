@@ -27,6 +27,8 @@ jobs:
       BETA_ETHER_VERSION: ${{ vars.BETA_ETHER_VERSION || '0.4.2-beta.8' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Test catalogue permission review
+        run: python3 -m unittest discover -s scripts -p test_check_artifacts.py
       - name: Fetch the pinned Ether tools
         uses: actions/checkout@v4
         with:

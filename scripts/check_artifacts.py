@@ -87,11 +87,52 @@ def permission_value(permissions, field):
     return value
 
 
+TCP_SETTINGS = ("caSetting", "insecureSetting")
+
+
+def check_tcp(label, tcp):
+    if not isinstance(tcp, dict) or tcp.keys() - {"destinations", *TCP_SETTINGS}:
+        raise ValueError(f"{label}: unsupported permissions.tcp object or fields")
+    targets = tcp.get("destinations")
+    if not isinstance(targets, list) or not 1 <= len(targets) <= 32:
+        raise ValueError(f"{label}: permissions.tcp.destinations needs 1 to 32 addresses")
+    for target in targets:
+        if target == "operator":
+            continue
+        # The pinned kit also checks public host policy and the settings schema.
+        if not isinstance(target, str):
+            raise ValueError(f"{label}: invalid permissions.tcp destination")
+        host, _, port = target.lower().rpartition(":")
+        local = (".localhost", ".local", ".lan", ".home.arpa", ".ts.net",
+                 ".tailscale.net", ".internal", ".localdomain")
+        if ("." not in host or len(host) > 253 or host.endswith(local)
+                or host.split(".")[-1].isdigit()
+                or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
+                           for part in host.split("."))):
+            raise ValueError(f"{label}: permissions.tcp requires a public host or operator")
+        if not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+            raise ValueError(f"{label}: invalid permissions.tcp port")
+    for field in TCP_SETTINGS:
+        if field in tcp and (not isinstance(tcp[field], str) or not tcp[field].strip()):
+            raise ValueError(f"{label}: permissions.tcp.{field} must name a setting")
+
+
 def permission_additions(reviewed, requested):
     added = []
     for field in ("network", "secrets"):
         missing = set(requested.get(field) or []) - set(reviewed.get(field) or [])
         added.extend(f"permissions.{field}: {value}" for value in sorted(missing))
+
+    if "tcp" in requested:
+        tcp = requested["tcp"]
+        before = reviewed.get("tcp", {})
+        if "tcp" in reviewed:
+            check_tcp("catalogue review", before)
+        for target in sorted(set(tcp["destinations"]) - set(before.get("destinations", []))):
+            added.append(f"permissions.tcp.destinations: {target}")
+        for field in TCP_SETTINGS:
+            if field in tcp and tcp[field] != before.get(field):
+                added.append(f"permissions.tcp.{field}: {tcp[field]}")
 
     for field, levels in PERMISSION_LEVELS.items():
         ranks = {level: rank for rank, level in enumerate(levels, 1)}
@@ -170,9 +211,14 @@ def verify_catalogue_identity(label, entry, version, manifest):
         permissions = {}
     elif not isinstance(permissions, dict):
         raise ValueError(f"{label}: manifest field ether.permissions must be an object")
-    fields = {"network", "secrets", "sources"} | {path.split(".")[0] for path in PERMISSION_LEVELS}
+    fields = {"network", "secrets", "sources", "tcp"} | {path.split(".")[0] for path in PERMISSION_LEVELS}
     viewers_fields = {path.split(".")[1] for path in PERMISSION_LEVELS if path.startswith("viewers.")}
     unknown = set(permissions) - fields
+    if "tcp" in permissions:
+        check_tcp(label, permissions["tcp"])
+        minimum = version.get("minEther")
+        if not isinstance(minimum, str) or parse_semver(minimum) < parse_semver("0.4.2-beta.5"):
+            raise ValueError(f"{label}: permissions.tcp requires minEther 0.4.2-beta.5 or later")
     viewers = permissions.get("viewers")
     if viewers is not None and not isinstance(viewers, dict):
         raise ValueError(f"{label}: manifest field ether.permissions.viewers must be an object")
