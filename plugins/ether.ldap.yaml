@@ -1,0 +1,27 @@
+id: ether.ldap
+name: LDAP and Active Directory
+summary: Let viewers sign in with their directory accounts.
+description: Let viewers sign in with their directory accounts.
+kind: integration
+category: sign-in
+repo: https://github.com/braedonsaunders/ether/tree/main/sdk/examples/ldap
+license: GPL-3.0-only
+icon: https://braedonsaunders.github.io/ether-plugins/icons/ether.ldap.svg
+author: Ether
+capabilities:
+    - sign_in
+permissions:
+    tcp:
+        destinations:
+            - operator
+        caSetting: certificateAuthority
+        insecureSetting: skipVerify
+    secrets:
+        - bindPassword
+versions:
+    - version: 1.1.0
+      url: https://github.com/braedonsaunders/ether-plugins/releases/download/ether.ldap-v1.1.0/ether.ldap-1.1.0.etherpkg
+      sha256: 46436e54bf2392b41ebf8d262e7d1eafa698a7f86ba08d39c32bf1ebd2c841fe
+      releasedAt: "2026-12-29T18:15:35Z"
+      minEther: 0.4.2
+
