@@ -17,6 +17,8 @@ class TCPReview(unittest.TestCase):
 
     def test_reviewed(self):
         self.check()
+        self.version["minEther"] = "0.4.2-beta.5"
+        self.check()
         self.version["permissions"] = {"tcp": {"destinations": ["directory.example.org:636"]}}
         self.manifest["ether"]["permissions"] = self.version["permissions"]
         self.check()
@@ -39,6 +41,12 @@ class TCPReview(unittest.TestCase):
                        {"caSetting": "otherCA"}, {"insecureSetting": "otherSwitch"}):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "beyond the catalogue review"):
                 self.manifest["ether"]["permissions"]["tcp"] = {**tcp, **change}
+                self.check()
+        for field in ("caSetting", "insecureSetting", "tcp"):
+            with self.subTest(removed=field), self.assertRaisesRegex(ValueError, "beyond the catalogue review"):
+                self.manifest["ether"]["permissions"] = {} if field == "tcp" else {
+                    "tcp": {k: v for k, v in tcp.items() if k != field}
+                }
                 self.check()
         self.version["permissions"] = {}
         self.manifest["ether"]["permissions"]["tcp"] = tcp

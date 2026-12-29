@@ -123,16 +123,17 @@ def permission_additions(reviewed, requested):
         missing = set(requested.get(field) or []) - set(reviewed.get(field) or [])
         added.extend(f"permissions.{field}: {value}" for value in sorted(missing))
 
-    if "tcp" in requested:
-        tcp = requested["tcp"]
+    if "tcp" in requested or "tcp" in reviewed:
+        tcp = requested.get("tcp", {})
         before = reviewed.get("tcp", {})
         if "tcp" in reviewed:
             check_tcp("catalogue review", before)
-        for target in sorted(set(tcp["destinations"]) - set(before.get("destinations", []))):
+        for target in sorted(set(tcp.get("destinations", [])) - set(before.get("destinations", []))):
             added.append(f"permissions.tcp.destinations: {target}")
+        # Ether's PermissionDiff also flags removal of either trust binding.
         for field in TCP_SETTINGS:
-            if field in tcp and tcp[field] != before.get(field):
-                added.append(f"permissions.tcp.{field}: {tcp[field]}")
+            if tcp.get(field) != before.get(field):
+                added.append(f"permissions.tcp.{field}: {tcp.get(field, '(removed)')}")
 
     for field, levels in PERMISSION_LEVELS.items():
         ranks = {level: rank for rank, level in enumerate(levels, 1)}
